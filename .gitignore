@@ -1,0 +1,17 @@
+# 构建产物
+build/
+.gradle/
+app/build/
+
+# 本机配置（SDK 路径）
+local.properties
+
+# APK 由 GitHub Release 交付，不进仓库
+*.apk
+
+# 归档区：调试截图/日志、一次性替换脚本、旧图标备份（不参与编译）
+test/
+
+# IDE
+.idea/
+*.iml
