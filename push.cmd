@@ -1,17 +1,27 @@
 @echo off
-rem 智能 push: 直连 -> 7897(Clash) -> 57890(WorkBuddy)
+rem 智能 push: 全局配置 -> 127.0.0.1:7897(Clash) -> 127.0.0.1:57890(WorkBuddy)
+rem 每条路重试 3 次（57890 偶发 502，重试就好）。代理开关随意，双击或命令行执行。
 cd /d %~dp0
 
-git push origin main %* && goto :ok
+call :try "" || call :try "http://127.0.0.1:7897" || call :try "http://127.0.0.1:57890"
+if errorlevel 1 (
+  echo [push] three routes all failed, check network.
+  exit /b 1
+)
+echo [push] done.
+goto :eof
 
-echo [push] 默认失败, 尝试代理 127.0.0.1:7897 ...
-git -c http.proxy=http://127.0.0.1:7897 -c https.proxy=http://127.0.0.1:7897 push origin main %* && goto :ok
-
-echo [push] 7897 不通, 尝试代理 127.0.0.1:57890 ...
-git -c http.proxy=http://127.0.0.1:57890 -c https.proxy=http://127.0.0.1:57890 push origin main %* && goto :ok
-
-echo [push] 三条路都失败: 检查网络后重试。
+:try
+set P=%~1
+set N=0
+:retry
+if "%P%"=="" (
+  git push origin main %*
+) else (
+  git -c http.proxy=%P% -c https.proxy=%P% push origin main %*
+)
+if not errorlevel 1 goto :eof
+set /a N+=1
+echo [push] route "%P%" failed, try %N%/3 ...
+if %N% lss 3 goto :retry
 exit /b 1
-
-:ok
-echo [push] 完成。
